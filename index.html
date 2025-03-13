@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TI C55x DSP Assembly Simulator</title>
+    <style>
+        :root {
+            --primary-color: #1e88e5;
+            --secondary-color: #0d47a1;
+            --background-color: #f5f5f5;
+            --panel-bg: #ffffff;
+            --border-color: #dddddd;
+            --hover-color: #e3f2fd;
+            --text-color: #333333;
+            --highlight-color: #ffeb3b;
+            --executed-color: #c8e6c9;
+            --error-color: #ffcdd2;
+        }
+        
+        body {
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo svg {
+            margin-right: 0.5rem;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: var(--primary-color);
+        }
+        
+        button:disabled {
+            background-color: #9e9e9e;
+            cursor: not-allowed;
+        }
+        
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin: 0.5rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.5rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .panel-content {
+            flex: 1;
+            overflow: auto;
+            padding: 0.5rem;
+        }
+        
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .code-editor {
+            flex: 3;
+            font-family: 'Consolas', 'Courier New', monospace;
+            resize: none;
+            border: none;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            tab-size: 4;
+            white-space: pre;
+            overflow: auto;
+            height: 100%;
+        }
+        
+        .line-numbers {
+            width: 40px;
+            text-align: right;
+            padding: 0.5rem 0.25rem;
+            background-color: #f0f0f0;
+            color: #888;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            border-right: 1px solid var(--border-color);
+            user-select: none;
+        }
+        
+        .editor-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        pre {
+            margin: 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            table-layout: fixed;
+        }
+        
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 0.25rem 0.5rem;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        tr:hover {
+            background-color: var(--hover-color);
+        }
+        
+        .register-name {
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .register-value {
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+        
+        .register-changed {
+            background-color: var(--highlight-color);
+            animation: highlight 2s ease-out;
+        }
+        
+        .console-output {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: #212121;
+            color: #f5f5f5;
+            padding: 0.5rem;
+            overflow: auto;
+            height: 100%;
+        }
+        
+        .memory-cell {
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+        
+        .memory-address {
+            color: #888;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+        
+        .tabs {
+            display: flex;
+            background-color: #f0f0f0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .tab {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-right: 1px solid var(--border-color);
+        }
+        
+        .tab.active {
+            background-color: var(--panel-bg);
+            border-bottom: 2px solid var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+            height: 100%;
+            overflow: auto;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .executed {
+            background-color: var(--executed-color);
+        }
+        
+        .breakpoint {
+            background-color: var(--error-color);
+        }
+        
+        @keyframes highlight {
+            from { background-color: var(--highlight-color); }
+            to { background-color: transparent; }
+        }
+        
+        .split-container {
+            display: flex;
+            flex: 1;
+        }
+        
+        .help-panel {
+            display: none;
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            width: 500px;
+            height: calc(100vh - 80px);
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+            overflow: auto;
+        }
+        
+        .help-content {
+            padding: 1rem;
+        }
+        
+        .close-help {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .instruction-group {
+            margin-bottom: 1rem;
+        }
+        
+        .instruction-name {
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .instruction-syntax {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: #f0f0f0;
+            padding: 0.25rem;
+            margin: 0.25rem 0;
+        }
+        
+        .instruction-description {
+            margin: 0.25rem 0;
+        }
+        
+        .example-code {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: #f0f0f0;
+            padding: 0.5rem;
+            margin: 0.5rem 0;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .status-bar {
+            background-color: #333;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .status-message {
+            display: flex;
+            align-items: center;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+        
+        .status-ready {
+            background-color: #4caf50;
+        }
+        
+        .status-running {
+            background-color: #ff9800;
+        }
+        
+        .status-error {
+            background-color: #f44336;
+        }
+
+        /* Autocomplete styles */
+        .autocomplete-container {
+            position: absolute;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .autocomplete-item {
+            padding: 0.25rem 0.5rem;
+            cursor: pointer;
+        }
+        
+        .autocomplete-item:hover,
+        .autocomplete-item.selected {
+            background-color: var(--hover-color);
+        }
+        
+        .autocomplete-instruction {
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .autocomplete-description {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        /* Media queries for responsiveness */
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 3H4C2.9 3 2 3.9 2 5V19C2 20.1 2.9 21 4 21H20C21.1 21 22 20.1 22 19V5C22 3.9 21.1 3 20 3ZM9 17H7V10H9V17ZM13 17H11V7H13V17ZM17 17H15V13H17V17Z" fill="white"/>
+            </svg>
+            <span>TI C55x DSP Simulator</span>
+        </div>
+        <div class="toolbar">
+            <button id="run-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 5V19L19 12L8 5Z" fill="white"/>
+                </svg>
+                Run
+            </button>
+            <button id="step-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 4V2L8 6L12 10V8C15.31 8 18 10.69 18 14C18 17.31 15.31 20 12 20C8.69 20 6 17.31 6 14H4C4 18.42 7.58 22 12 22C16.42 22 20 18.42 20 14C20 9.58 16.42 6 12 6V4Z" fill="white"/>
+                </svg>
+                Step
+            </button>
+            <button id="reset-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4C7.58 4 4 7.58 4 12C4 16.42 7.58 20 12 20C15.73 20 18.84 17.45 19.73 14H17.65C16.83 16.33 14.61 18 12 18C8.69 18 6 15.31 6 12C6 8.69 8.69 6 12 6C13.66 6 15.14 6.69 16.22 7.78L13 11H20V4L17.65 6.35Z" fill="white"/>
+                </svg>
+                Reset
+            </button>
+            <button id="help-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 19H11V17H13V19ZM15.07 11.25L14.17 12.17C13.45 12.9 13 13.5 13 15H11V14.5C11 13.4 11.45 12.4 12.17 11.67L13.41 10.41C13.78 10.05 14 9.55 14 9C14 7.9 13.1 7 12 7C10.9 7 10 7.9 10 9H8C8 6.79 9.79 5 12 5C14.21 5 16 6.79 16 9C16 9.88 15.64 10.68 15.07 11.25Z" fill="white"/>
+                </svg>
+                Help
+            </button>
+        </div>
+    </header>
+    
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="panel">
+                <div class="panel-header">
+                    Assembly Code
+                    <button id="toggle-example">Load Example</button>
+                </div>
+                <div class="editor-container">
+                    <div class="line-numbers" id="line-numbers"></div>
+                    <textarea id="code-editor" class="code-editor" spellcheck="false"></textarea>
+                </div>
+            </div>
+            <div class="panel" style="flex: 1;">
+                <div class="panel-header">Console Output</div>
+                <div class="console-output" id="console-output"></div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <div class="panel">
+                <div class="tabs">
+                    <div class="tab active" data-tab="registers">Registers</div>
+                    <div class="tab" data-tab="memory">Memory</div>
+                    <div class="tab" data-tab="instructions">Instructions</div>
+                </div>
+                <div class="tab-content active" id="registers-tab">
+                    <div class="panel-content">
+                        <table id="registers-table">
+                            <thead>
+                                <tr>
+                                    <th>Register</th>
+                                    <th>Value (Hex)</th>
+                                    <th>Value (Dec)</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Registers will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-content" id="memory-tab">
+                    <div class="panel-content">
+                        <div>
+                            <label for="memory-address">Address:</label>
+                            <input type="text" id="memory-address" placeholder="Enter hex address">
+                            <button id="view-memory">View</button>
+                        </div>
+                        <table id="memory-table">
+                            <thead>
+                                <tr>
+                                    <th>Address</th>
+                                    <th>+0</th>
+                                    <th>+1</th>
+                                    <th>+2</th>
+                                    <th>+3</th>
+                                    <th>+4</th>
+                                    <th>+5</th>
+                                    <th>+6</th>
+                                    <th>+7</th>
+                                    <th>ASCII</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Memory will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-content" id="instructions-tab">
+                    <div class="panel-content">
+                        <table id="instructions-table">
+                            <thead>
+                                <tr>
+                                    <th>Address</th>
+                                    <th>Instruction</th>
+                                    <th>Operands</th>
+                                    <th>Machine Code</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Instructions will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="status-bar">
+        <div class="status-message">
+            <span class="status-indicator status-ready" id="status-indicator"></span>
+            <span id="status-text">Ready</span>
+        </div>
+        <div id="cursor-position">Line: 1, Col: 1</div>
+    </div>
+    
+    <div class="help-panel" id="help-panel">
+        <div class="panel-header">
+            TI C55x DSP Assembly Reference
+            <button class="close-help" id="close-help">×</button>
+        </div>
+        <div class="help-content">
+            <h2>TI C55x DSP Architecture</h2>
+            <p>The TI C55x is a 16-bit fixed-point DSP architecture designed for low-power applications. It features a modified Harvard architecture with separate program and data memory spaces.</p>
+            
+            <h3>Key Features</h3>
+            <ul>
+                <li>16-bit fixed-point architecture</li>
+                <li>Dual MAC units for parallel operations</li>
+                <li>SIMD (Single Instruction Multiple Data) capabilities</li>
+                <li>Specialized addressing modes for DSP operations</li>
+                <li>Low power consumption</li>
+            </ul>
+            
+            <h3>Registers</h3>
+            <p>The C55x architecture includes several types of registers:</p>
+            <ul>
+                <li><strong>Accumulator Registers (A, B)</strong>: 40-bit registers used for arithmetic operations</li>
+                <li><strong>Temporary Registers (T0, T1, T2, T3)</strong>: 16-bit registers used for temporary storage</li>
+                <li><strong>Auxiliary Registers (AR0-AR7)</strong>: 16-bit address registers</li>
+                <li><strong>Status Registers (ST0, ST1, ST2, ST3)</strong>: Store processor status</li>
+                <li><strong>Program Counter (PC)</strong>: Holds the address of the next instruction</li>
+                <li><strong>Stack Pointer (SP)</strong>: Points to the top of the stack</li>
+            </ul>
+            
+            <h2>Common Instructions</h2>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">ADD</div>
+                <div class="instruction-syntax">ADD Src, Dst</div>
+                <div class="instruction-description">Add source operand to destination.</div>
+                <div class="example-code">ADD #10, A    ; Add immediate 10 to accumulator A</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">SUB</div>
+                <div class="instruction-syntax">SUB Src, Dst</div>
+                <div class="instruction-description">Subtract source operand from destination.</div>
+                <div class="example-code">SUB #5, B     ; Subtract immediate 5 from accumulator B</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">MOV</div>
+                <div class="instruction-syntax">MOV Src, Dst</div>
+                <div class="instruction-description">Move data from source to destination.</div>
+                <div class="example-code">MOV #0, AR0   ; Load immediate 0 into auxiliary register AR0</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">MPY</div>
+                <div class="instruction-syntax">MPY Src1, Src2, Dst</div>
+                <div class="instruction-description">Multiply source operands and store in destination.</div>
+                <div class="example-code">MPY *AR0, *AR1, A   ; Multiply values at AR0 and AR1, store in A</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">MAC</div>
+                <div class="instruction-syntax">MAC Src1, Src2, Dst</div>
+                <div class="instruction-description">Multiply and accumulate.</div>
+                <div class="example-code">MAC *AR0+, *AR1+, A   ; Multiply values at AR0 and AR1, add to A, post-increment</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">B</div>
+                <div class="instruction-syntax">B Label</div>
+                <div class="instruction-description">Branch unconditionally to label.</div>
+                <div class="example-code">B loop   ; Branch to label 'loop'</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">BCC</div>
+                <div class="instruction-syntax">BCC Cond, Label</div>
+                <div class="instruction-description">Branch conditionally to label.</div>
+                <div class="example-code">BCC NEQ, skip   ; Branch to 'skip' if not equal</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">CALL</div>
+                <div class="instruction-syntax">CALL Label</div>
+                <div class="instruction-description">Call subroutine at label.</div>
+                <div class="example-code">CALL function   ; Call subroutine at 'function'</div>
+            </div>
+            
+            <div class="instruction-group">
+                <div class="instruction-name">RET</div>
+                <div class="instruction-syntax">RET</div>
+                <div class="instruction-description">Return from subroutine.</div>
+                <div class="example-code">RET   ; Return from subroutine</div>
+            </div>
+            
+            <h2>Addressing Modes</h2>
+            <ul>
+                <li><strong>Immediate:</strong> <code>#value</code> - Constant value</li>
+                <li><strong>Direct:</strong> <code>@address</code> - Memory at specified address</li>
+                <li><strong>Indirect:</strong> <code>*ARx</code> - Memory addressed by ARx</li>
+                <li><strong>Indirect with post-increment:</strong> <code>*ARx+</code> - Memory addressed by ARx, then increment ARx</li>
+                <li><strong>Indirect with post-decrement:</strong> <code>*ARx-</code> - Memory addressed by ARx, then decrement ARx</li>
+                <li><strong>Indirect with offset:</strong> <code>*ARx(offset)</code> - Memory at ARx + offset</li>
+            </ul>
+            
+            <h2>Example Programs</h2>
+            
+            <h3>Vector Addition</h3>
+            <div class="example-code">
+        .data
+x_vec    .word   1, 2, 3, 4, 5     ; First vector
+y_vec    .word   6, 7, 8, 9, 10    ; Second vector
+result   .word   0, 0, 0, 0, 0     ; Result vector
+length   .word   5                 ; Vector length
+
+        .text
+        .global _main
+_main:
+        MOV  #x_vec, AR0           ; AR0 points to x_vec
+        MOV  #y_vec, AR1           ; AR1 points to y_vec
+        MOV  #result, AR2          ; AR2 points to result
+        MOV  #length, AR3          ; Load length address
+        MOV  *AR3, T0              ; T0 = length
+        
+loop:
+        MOV  *AR0+, T1             ; T1 = x_vec[i], AR0++
+        MOV  *AR1+, T2             ; T2 = y_vec[i], AR1++
+        ADD  T1, T2                ; T2 = x_vec[i] + y_vec[i]
+        MOV  T2, *AR2+             ; result[i] = T2, AR2++
+        SUB  #1, T0                ; T0--
+        BCC  GT, loop              ; Branch if T0 > 0
+        
+        RET
+            </div>
+            
+            <h3>FIR Filter</h3>
+            <div class="example-code">
+        .data
+input    .word   100, 200, 300, 400, 500    ; Input signal
+coeffs   .word   10, 20, 30, 40, 50         ; Filter coefficients
+output   .word   0                          ; Output result
+length   .word   5                          ; Filter length
+
+        .text
+        .global _main
+_main:
+        MOV  #input, AR0            ; AR0 points to input
+        MOV  #coeffs, AR1           ; AR1 points to coeffs
+        MOV  #output, AR2           ; AR2 points to output
+        MOV  #length, AR3           ; Load length address
+        MOV  *AR3, T0               ; T0 = length
+        MOV  #0, A                  ; Initialize accumulator A
+        
+fir_loop:
+        MPY  *AR0+, *AR1+, B        ; B = input[i] * coeffs[i]
+        ADD  B, A                   ; A += B
+        SUB  #1, T0                 ; T0--
+        BCC  GT, fir_loop           ; Branch if T0 > 0
+        
+        MOV  A, *AR2                ; Store result in output
+        RET
+            </div>
+        </div>
+    </div>
+    
+    <div class="autocomplete-container" id="autocomplete-container"></div>
+    
+    <script>
+        // TI C55x DSP Assembly Simulator Implementation
+        
+        // Simulator state
+        const state = {
+            // Registers
+            registers: {
+                // Accumulators (40-bit)
+                A: 0n,
+                B: 0n,
+                // Temporary registers (16-bit)
+                T0: 0,
+                T1: 0,
+                T2: 0,
+                T3: 0,
+                // Auxiliary registers (16-bit)
+                AR0: 0,
+                AR1: 0,
+                AR2: 0,
+                AR3: 0,
+                AR4: 0,
+                AR5: 0,
+                AR6: 0,
+                AR7: 0,
+                // Status registers
+                ST0: 0,
+                ST1: 0,
+                ST2: 0,
+                ST3: 0,
+                // Program counter
+                PC: 0,
+                // Stack pointer
+                SP: 0xFFFF
+            },
+            
+            // Memory (64KB)
+            memory: new Uint16Array(65536),
+            
+            // Program and data sections
+            program: {
+                address: 0x0000,
+                size: 0
+            },
+            data: {
+                address: 0x8000,
+                size: 0
+            },
+            
+            // Current program state
+            running: false,
+            currentLine: 0,
+            breakpoints: new Set(),
+            
+            // Parsed program
+            parsedProgram: [],
+            labels: {},
+            
+            // Console output
+            console: []
+        };
+        
+        // Register descriptions
+        const registerDescriptions = {
+            A: "40-bit accumulator A",
+            B: "40-bit accumulator B",
+            T0: "16-bit temporary register",
+            T1: "16-bit temporary register",
+            T2: "16-bit temporary register",
+            T3: "16-bit temporary register",
+            AR0: "16-bit auxiliary register (address)",
+            AR1: "16-bit auxiliary register (address)",
+            AR2: "16-bit auxiliary register (address)",
+            AR3: "16-bit auxiliary register (address)",
+            AR4: "16-bit auxiliary register (address)",
+            AR5: "16-bit auxiliary register (address)",
+            AR6: "16-bit auxiliary register (address)",
+            AR7: "16-bit auxiliary register (address)",
+            ST0: "Status register 0",
+            ST1: "Status register 1",
+            ST2: "Status register 2",
+            ST3: "Status register 3",
+            PC: "Program counter",
+            SP: "Stack pointer"
+        };
+        
+        // Instruction set
+        const instructions = {
+            // Arithmetic instructions
+            ADD: {
+                execute: (src, dst) => {
+                    const srcVal = resolveOperand(src);
+                    const dstVal = resolveOperand(dst);
+                    const result = dstVal + srcVal;
+                    writeOperand(dst, result);
+                    updateFlags(result);
+                },
+                description: "Add source to destination"
+            },
+            SUB: {
+                execute: (src, dst) => {
+                    const srcVal = resolveOperand(src);
+                    const dstVal = resolveOperand(dst);
+                    const result = dstVal - srcVal;
+                    writeOperand(dst, result);
+                    updateFlags(result);
+                },
+                description: "Subtract source from destination"
+            },
+            MOV: {
+                execute: (src, dst) => {
+                    const srcVal = resolveOperand(src);
+                    writeOperand(dst, srcVal);
+                },
+                description: "Move source to destination"
+            },
+            MPY: {
+                execute: (src1, src2, dst) => {
+                    const src1Val = resolveOperand(src1);
+                    const src2Val = resolveOperand(src2);
+                    const result = src1Val * src2Val;
+                    writeOperand(dst, result);
+                },
+                description: "Multiply source operands and store in destination"
+            },
+            MAC: {
+                execute: (src1, src2, dst) => {
+                    const src1Val = resolveOperand(src1);
+                    const src2Val = resolveOperand(src2);
+                    const dstVal = resolveOperand(dst);
+                    const result = dstVal + (src1Val * src2Val);
+                    writeOperand(dst, result);
+                },
+                description: "Multiply and accumulate"
+            },
+            
+            // Control flow instructions
+            B: {
+                execute: (label) => {
+                    const address = state.labels[label];
+                    if (address !== undefined) {
+                        state.PC = address;
+                    } else {
+                        logError(`Label '${label}' not found`);
+                    }
+                },
+                description: "Branch unconditionally to label"
+            },
+            BCC: {
+                execute: (condition, label) => {
+                    const conditionMet = evaluateCondition(condition);
+                    if (conditionMet) {
+                        const address = state.labels[label];
+                        if (address !== undefined) {
+                            state.PC = address;
+                        } else {
+                            logError(`Label '${label}' not found`);
+                        }
+                    }
+                },
+                description: "Branch conditionally to label"
+            },
+            CALL: {
+                execute: (label) => {
+                    // Push return address to stack
+                    state.memory[state.registers.SP--] = state.PC;
+                    
+                    // Jump to subroutine
+                    const address = state.labels[label];
+                    if (address !== undefined) {
+                        state.PC = address;
+                    } else {
+                        logError(`Label '${label}' not found`);
+                    }
+                },
+                description: "Call subroutine at label"
+            },
+            RET: {
+                execute: () => {
+                    // Pop return address from stack
+                    state.PC = state.memory[++state.registers.SP];
+                },
+                description: "Return from subroutine"
+            }
+        };
+        
+        // Utility functions
+        function resolveOperand(operand) {
+            // Handle different addressing modes
+            if (typeof operand === 'string') {
+                // Immediate value
+                if (operand.startsWith('#')) {
+                    return parseInt(operand.substring(1));
+                }
+                
+                // Direct memory address
+                if (operand.startsWith('@')) {
+                    const address = parseInt(operand.substring(1), 16);
+                    return state.memory[address];
+                }
+                
+                // Indirect addressing with auxiliary registers
+                if (operand.startsWith('*')) {
+                    let match;
+                    
+                    // AR register with post-increment
+                    if ((match = operand.match(/^\*AR([0-7])\+$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        const value = state.memory[address];
+                        state.registers[reg]++;
+                        return value;
+                    }
+                    
+                    // AR register with post-decrement
+                    if ((match = operand.match(/^\*AR([0-7])-$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        const value = state.memory[address];
+                        state.registers[reg]--;
+                        return value;
+                    }
+                    
+                    // AR register with offset
+                    if ((match = operand.match(/^\*AR([0-7])\(([^)]+)\)$/))) {
+                        const reg = 'AR' + match[1];
+                        const offset = parseInt(match[2]);
+                        const address = state.registers[reg] + offset;
+                        return state.memory[address];
+                    }
+                    
+                    // Simple AR register indirect
+                    if ((match = operand.match(/^\*AR([0-7])$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        return state.memory[address];
+                    }
+                }
+                
+                // Register
+                if (state.registers.hasOwnProperty(operand)) {
+                    return state.registers[operand];
+                }
+                
+                // Label (for jumps)
+                if (state.labels.hasOwnProperty(operand)) {
+                    return state.labels[operand];
+                }
+            }
+            
+            // Default: treat as literal value
+            return operand;
+        }
+        
+        function writeOperand(operand, value) {
+            // Ensure proper value range for registers
+            if (operand === 'A' || operand === 'B') {
+                // 40-bit accumulator register
+                value = BigInt(value) & 0xFFFFFFFFFFn;
+            } else if (['T0', 'T1', 'T2', 'T3', 'AR0', 'AR1', 'AR2', 'AR3', 'AR4', 'AR5', 'AR6', 'AR7'].includes(operand)) {
+                // 16-bit registers
+                value = value & 0xFFFF;
+            }
+            
+            if (typeof operand === 'string') {
+                // Direct memory address
+                if (operand.startsWith('@')) {
+                    const address = parseInt(operand.substring(1), 16);
+                    state.memory[address] = value & 0xFFFF;
+                    return;
+                }
+                
+                // Indirect addressing with auxiliary registers
+                if (operand.startsWith('*')) {
+                    let match;
+                    
+                    // AR register with post-increment
+                    if ((match = operand.match(/^\*AR([0-7])\+$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        state.memory[address] = value & 0xFFFF;
+                        state.registers[reg]++;
+                        return;
+                    }
+                    
+                    // AR register with post-decrement
+                    if ((match = operand.match(/^\*AR([0-7])-$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        state.memory[address] = value & 0xFFFF;
+                        state.registers[reg]--;
+                        return;
+                    }
+                    
+                    // AR register with offset
+                    if ((match = operand.match(/^\*AR([0-7])\(([^)]+)\)$/))) {
+                        const reg = 'AR' + match[1];
+                        const offset = parseInt(match[2]);
+                        const address = state.registers[reg] + offset;
+                        state.memory[address] = value & 0xFFFF;
+                        return;
+                    }
+                    
+                    // Simple AR register indirect
+                    if ((match = operand.match(/^\*AR([0-7])$/))) {
+                        const reg = 'AR' + match[1];
+                        const address = state.registers[reg];
+                        state.memory[address] = value & 0xFFFF;
+                        return;
+                    }
+                }
+                
+                // Register
+                if (state.registers.hasOwnProperty(operand)) {
+                    state.registers[operand] = value;
+                    return;
+                }
+            }
+            
+            logError(`Invalid destination operand: ${operand}`);
+        }
+        
+        function evaluateCondition(condition) {
+            // Implement C55x condition codes
+            switch (condition) {
+                case 'EQ':
+                    return (state.registers.ST0 & 0x01) !== 0; // Zero flag
+                case 'NEQ':
+                    return (state.registers.ST0 & 0x01) === 0; // Not zero
+                case 'GT':
+                    return (state.registers.ST0 & 0x02) !== 0; // Greater than
+                case 'LT':
+                    return (state.registers.ST0 & 0x04) !== 0; // Less than
+                case 'GEQ':
+                    return ((state.registers.ST0 & 0x01) !== 0) || ((state.registers.ST0 & 0x02) !== 0); // Greater than or equal
+                case 'LEQ':
+                    return ((state.registers.ST0 & 0x01) !== 0) || ((state.registers.ST0 & 0x04) !== 0); // Less than or equal
+                default:
+                    return false;
+            }
+        }
+        
+        function updateFlags(result) {
+            // Update status register based on result
+            // Zero flag
+            if (result === 0) {
+                state.registers.ST0 |= 0x01;
+            } else {
+                state.registers.ST0 &= ~0x01;
+            }
+            
+            // Greater than flag (for signed comparison)
+            if (result > 0) {
+                state.registers.ST0 |= 0x02;
+                state.registers.ST0 &= ~0x04; // Clear less than flag
+            } else if (result < 0) {
+                state.registers.ST0 &= ~0x02; // Clear greater than flag
+                state.registers.ST0 |= 0x04;  // Set less than flag
+            } else {
+                state.registers.ST0 &= ~0x02; // Clear greater than flag
+                state.registers.ST0 &= ~0x04; // Clear less than flag
+            }
+        }
+        
+        function logMessage(msg) {
+            state.console.push({ type: 'info', message: msg });
+            updateConsole();
+        }
+        
+        function logError(msg) {
+            state.console.push({ type: 'error', message: `Error: ${msg}` });
+            updateConsole();
+            
+            // Update status
+            const statusIndicator = document.getElementById('status-indicator');
+            const statusText = document.getElementById('status-text');
+            statusIndicator.className = 'status-indicator status-error';
+            statusText.textContent = `Error: ${msg}`;
+            
+            // Stop execution
+            state.running = false;
+        }
+        
+     // Complete the parser for TI C55x assembly code
+function parseProgram(code) {
+    const lines = code.split('\n');
+    const parsedProgram = [];
+    const labels = {};
+    
+    let currentSection = null;
+    let currentAddress = 0;
+    
+    // First pass: collect labels and determine sections
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        
+        // Skip empty lines and comments
+        if (line === '' || line.startsWith(';')) {
+            continue;
+        }
+        
+        // Check for section directives
+        if (line === '.text') {
+            currentSection = 'text';
+            currentAddress = state.program.address;
+            continue;
+        }
+        
+        if (line === '.data') {
+            currentSection = 'data';
+            currentAddress = state.data.address;
+            continue;
+        }
+        
+        if (line.startsWith('.global')) {
+            // Global declaration, ignore for now
+            continue;
+        }
+        
+        // Check for label declarations
+        if (line.includes(':')) {
+            const parts = line.split(':');
+            const label = parts[0].trim();
+            labels[label] = currentAddress;
+            
+            // If there's code after the label, process it
+            if (parts[1].trim() !== '') {
+                // Continue processing the rest of the line
+                const restOfLine = parts[1].trim();
+                processLine(restOfLine, currentSection, currentAddress, parsedProgram);
+                currentAddress += 2; // Assuming each instruction takes 2 bytes
+            }
+        } else {
+            // Process regular instruction or data directive
+            processLine(line, currentSection, currentAddress, parsedProgram);
+            currentAddress += 2; // Assuming each instruction takes 2 bytes
+        }
+    }
+    
+    // Second pass: resolve label references
+    for (const instruction of parsedProgram) {
+        if (instruction.type === 'instruction') {
+            for (let i = 0; i < instruction.operands.length; i++) {
+                const operand = instruction.operands[i];
+                if (labels.hasOwnProperty(operand)) {
+                    instruction.operands[i] = labels[operand];
+                }
+            }
+        }
+    }
+    
+    return { parsedProgram, labels };
+}
+
+function processLine(line, currentSection, currentAddress, parsedProgram) {
+    // Handle comments on the same line
+    const commentIndex = line.indexOf(';');
+    if (commentIndex !== -1) {
+        line = line.substring(0, commentIndex).trim();
+    }
+    
+    // Skip if line is empty after removing comment
+    if (line === '') {
+        return;
+    }
+    
+    if (currentSection === 'data') {
+        // Data directive
+        if (line.startsWith('.word')) {
+            const valuesPart = line.substring(5).trim();
+            const values = valuesPart.split(',').map(v => parseInt(v.trim()));
+            
+            parsedProgram.push({
+                type: 'data',
+                address: currentAddress,
+                directive: '.word',
+                values: values
+            });
+            
+            // Store values in memory
+            for (let i = 0; i < values.length; i++) {
+                state.memory[currentAddress + i] = values[i] & 0xFFFF;
+            }
+        }
+    } else if (currentSection === 'text') {
+        // Instruction
+        const parts = line.split(/\s+/);
+        const opcode = parts[0].toUpperCase();
+        const operands = parts.slice(1).join(' ').split(',').map(op => op.trim());
+        
+        parsedProgram.push({
+            type: 'instruction',
+            address: currentAddress,
+            opcode: opcode,
+            operands: operands,
+            line: line
+        });
+    }
+}
+
+// Execute a single instruction
+function executeInstruction(instruction) {
+    if (!instruction || instruction.type !== 'instruction') {
+        return false;
+    }
+    
+    const opcode = instruction.opcode;
+    const operands = instruction.operands;
+    
+    if (instructions.hasOwnProperty(opcode)) {
+        try {
+            instructions[opcode].execute(...operands);
+            return true;
+        } catch (error) {
+            logError(`Error executing instruction: ${error.message}`);
+            return false;
+        }
+    } else {
+        logError(`Unknown instruction: ${opcode}`);
+        return false;
+    }
+}
+
+// Run the program
+function runProgram() {
+    if (!state.parsedProgram || state.parsedProgram.length === 0) {
+        logError("No program to run");
+        return;
+    }
+    
+    state.running = true;
+    updateStatus("Running...");
+    
+    // Execute instructions until we hit a breakpoint or end
+    const runStep = () => {
+        if (!state.running) {
+            return;
+        }
+        
+        // Find the instruction at the current PC
+        const instruction = state.parsedProgram.find(instr => 
+            instr.type === 'instruction' && instr.address === state.registers.PC
+        );
+        
+        if (!instruction) {
+            logMessage("Program finished execution");
+            state.running = false;
+            updateStatus("Ready");
+            return;
+        }
+        
+        // Check for breakpoint
+        const lineNumber = getLineNumberFromAddress(instruction.address);
+        if (state.breakpoints.has(lineNumber)) {
+            logMessage(`Breakpoint hit at line ${lineNumber}`);
+            state.running = false;
+            updateStatus("Breakpoint hit");
+            highlightCurrentLine();
+            return;
+        }
+        
+        // Execute the instruction
+        const success = executeInstruction(instruction);
+        if (!success) {
+            state.running = false;
+            updateStatus("Error");
+            return;
+        }
+        
+        // Move to next instruction if PC wasn't changed by the instruction
+        if (state.registers.PC === instruction.address) {
+            state.registers.PC += 2;
+        }
+        
+        // Update UI
+        updateRegisters();
+        updateMemory();
+        highlightCurrentLine();
+        
+        // Continue execution
+        setTimeout(runStep, 0);
+    };
+    
+    runStep();
+}
+
+// Step through one instruction
+function stepInstruction() {
+    if (!state.parsedProgram || state.parsedProgram.length === 0) {
+        logError("No program to step through");
+        return;
+    }
+    
+    // Find the instruction at the current PC
+    const instruction = state.parsedProgram.find(instr => 
+        instr.type === 'instruction' && instr.address === state.registers.PC
+    );
+    
+    if (!instruction) {
+        logMessage("End of program reached");
+        return;
+    }
+    
+    // Execute the instruction
+    const success = executeInstruction(instruction);
+    if (!success) {
+        return;
+    }
+    
+    // Move to next instruction if PC wasn't changed by the instruction
+    if (state.registers.PC === instruction.address) {
+        state.registers.PC += 2;
+    }
+    
+    // Update UI
+    updateRegisters();
+    updateMemory();
+    highlightCurrentLine();
+    
+    logMessage(`Executed: ${instruction.line}`);
+}
+
+// Reset the simulator
+function resetSimulator() {
+    // Reset registers
+    for (const reg in state.registers) {
+        if (reg === 'SP') {
+            state.registers[reg] = 0xFFFF;
+        } else {
+            state.registers[reg] = 0;
+        }
+    }
+    
+    // Clear memory
+    state.memory = new Uint16Array(65536);
+    
+    // Reset program state
+    state.running = false;
+    state.currentLine = 0;
+    
+    // Repopulate memory with program
+    if (state.parsedProgram) {
+        for (const item of state.parsedProgram) {
+            if (item.type === 'data') {
+                for (let i = 0; i < item.values.length; i++) {
+                    state.memory[item.address + i] = item.values[i] & 0xFFFF;
+                }
+            }
+        }
+    }
+    
+    // Update UI
+    updateRegisters();
+    updateMemory();
+    updateInstructions();
+    highlightCurrentLine();
+    clearConsole();
+    updateStatus("Reset");
+}
+
+// Update the registers display
+function updateRegisters() {
+    const registersTable = document.getElementById('registers-table').getElementsByTagName('tbody')[0];
+    registersTable.innerHTML = '';
+    
+    for (const reg in state.registers) {
+        const row = registersTable.insertRow();
+        
+        const nameCell = row.insertCell(0);
+        nameCell.className = 'register-name';
+        nameCell.textContent = reg;
+        
+        const hexCell = row.insertCell(1);
+        hexCell.className = 'register-value';
+        
+        // Format based on register type
+        if (reg === 'A' || reg === 'B') {
+            // 40-bit accumulators
+            hexCell.textContent = '0x' + state.registers[reg].toString(16).padStart(10, '0');
+        } else {
+            // 16-bit registers
+            hexCell.textContent = '0x' + state.registers[reg].toString(16).padStart(4, '0');
+        }
+        
+        const decCell = row.insertCell(2);
+        decCell.className = 'register-value';
+        decCell.textContent = state.registers[reg].toString();
+        
+        const descCell = row.insertCell(3);
+        descCell.textContent = registerDescriptions[reg] || '';
+    }
+}
+
+// Update the memory display
+function updateMemory() {
+    const memoryTable = document.getElementById('memory-table').getElementsByTagName('tbody')[0];
+    memoryTable.innerHTML = '';
+    
+    // Get start address from input or use default
+    const addressInput = document.getElementById('memory-address');
+    let startAddress = parseInt(addressInput.value || '0', 16);
+    
+    // Ensure address is within range
+    startAddress = Math.max(0, Math.min(startAddress, 0xFFFF - 64));
+    
+    // Align to 8-byte boundary
+    startAddress = startAddress & 0xFFF8;
+    
+    // Display 8 rows of memory
+    for (let i = 0; i < 8; i++) {
+        const rowAddress = startAddress + i * 8;
+        const row = memoryTable.insertRow();
+        
+        const addressCell = row.insertCell(0);
+        addressCell.className = 'memory-address';
+        addressCell.textContent = '0x' + rowAddress.toString(16).padStart(4, '0');
+        
+        // Display 8 bytes
+        for (let j = 0; j < 8; j++) {
+            const cellAddress = rowAddress + j;
+            const cell = row.insertCell(j + 1);
+            cell.className = 'memory-cell';
+            cell.textContent = '0x' + state.memory[cellAddress].toString(16).padStart(4, '0');
+        }
+        
+        // Display ASCII representation
+        const asciiCell = row.insertCell(9);
+        let asciiText = '';
+        for (let j = 0; j < 8; j++) {
+            const cellAddress = rowAddress + j;
+            const value = state.memory[cellAddress];
+            
+            // Display printable ASCII characters
+            if (value >= 32 && value <= 126) {
+                asciiText += String.fromCharCode(value);
+            } else {
+                asciiText += '.';
+            }
+        }
+        asciiCell.textContent = asciiText;
+    }
+}
+
+// Update the instructions display
+function updateInstructions() {
+    const instructionsTable = document.getElementById('instructions-table').getElementsByTagName('tbody')[0];
+    instructionsTable.innerHTML = '';
+    
+    if (!state.parsedProgram) {
+        return;
+    }
+    
+    for (const item of state.parsedProgram) {
+        if (item.type === 'instruction') {
+            const row = instructionsTable.insertRow();
+            
+            const addressCell = row.insertCell(0);
+            addressCell.className = 'memory-address';
+            addressCell.textContent = '0x' + item.address.toString(16).padStart(4, '0');
+            
+            const opcodeCell = row.insertCell(1);
+            opcodeCell.textContent = item.opcode;
+            
+            const operandsCell = row.insertCell(2);
+            operandsCell.textContent = item.operands.join(', ');
+            
+            const machineCodeCell = row.insertCell(3);
+            machineCodeCell.textContent = '...'; // Placeholder for machine code
+            
+            // Mark current instruction
+            if (item.address === state.registers.PC) {
+                row.classList.add('executed');
+            }
+        }
+    }
+}
+
+// Update the console display
+function updateConsole() {
+    const consoleOutput = document.getElementById('console-output');
+    consoleOutput.innerHTML = '';
+    
+    for (const entry of state.console) {
+        const line = document.createElement('div');
+        line.className = entry.type === 'error' ? 'error-message' : 'info-message';
+        line.textContent = entry.message;
+        consoleOutput.appendChild(line);
+    }
+    
+    // Scroll to bottom
+    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+}
+
+// Clear the console
+function clearConsole() {
+    state.console = [];
+    updateConsole();
+}
+
+// Update the status display
+function updateStatus(message) {
+    const statusIndicator = document.getElementById('status-indicator');
+    const statusText = document.getElementById('status-text');
+    
+    statusText.textContent = message;
+    
+    if (message === 'Ready' || message === 'Reset') {
+        statusIndicator.className = 'status-indicator status-ready';
+    } else if (message === 'Running...') {
+        statusIndicator.className = 'status-indicator status-running';
+    } else {
+        statusIndicator.className = 'status-indicator status-error';
+    }
+}
+
+// Get line number from address
+function getLineNumberFromAddress(address) {
+    const codeLines = document.getElementById('code-editor').value.split('\n');
+    let currentAddress = state.program.address;
+    
+    for (let i = 0; i < codeLines.length; i++) {
+        const line = codeLines[i].trim();
+        
+        // Skip empty lines, comments, and directives
+        if (line === '' || line.startsWith(';') || line === '.text' || line === '.data' || line.startsWith('.global')) {
+            continue;
+        }
+        
+        // Check for label declarations without code
+        if (line.includes(':') && line.split(':')[1].trim() === '') {
+            continue;
+        }
+        
+        if (currentAddress === address) {
+            return i + 1;
+        }
+        
+        currentAddress += 2; // Assuming each instruction takes 2 bytes
+    }
+    
+    return -1;
+}
+
+
+// Highlight the current line in the editor
+function highlightCurrentLine() {
+    // Find the line in the editor corresponding to the current PC
+    const lineNumber = getLineNumberFromAddress(state.registers.PC);
+    
+    if (lineNumber > 0) {
+        state.currentLine = lineNumber;
+        
+        // Get all line elements
+        const codeEditor = document.getElementById('code-editor');
+        const lines = codeEditor.value.split('\n');
+        
+        // Clear previous highlight (if any)
+        codeEditor.className = codeEditor.className.replace(/\s*highlighted-line\s*/, ' ');
+        
+        // Set cursor to the current instruction line
+        const lineStart = lines.slice(0, lineNumber - 1).join('\n').length;
+        const lineEnd = lineStart + lines[lineNumber - 1].length;
+        
+        codeEditor.focus();
+        codeEditor.setSelectionRange(lineStart, lineEnd);
+        
+        // Scroll to the current line if needed
+        const lineHeight = codeEditor.scrollHeight / lines.length;
+        const scrollPosition = (lineNumber - 5) * lineHeight;
+        if (scrollPosition > 0) {
+            codeEditor.scrollTop = scrollPosition;
+        }
+    }
+}
+
+// Toggle breakpoint on the current line
+function toggleBreakpoint(lineNumber) {
+    if (state.breakpoints.has(lineNumber)) {
+        state.breakpoints.delete(lineNumber);
+    } else {
+        state.breakpoints.add(lineNumber);
+    }
+    
+    // Update breakpoint display
+    updateBreakpointDisplay();
+}
+
+// Update breakpoint display
+function updateBreakpointDisplay() {
+    const codeEditor = document.getElementById('code-editor');
+    const lineNumbers = document.getElementById('line-numbers');
+    const lines = codeEditor.value.split('\n');
+    
+    lineNumbers.innerHTML = '';
+    
+    for (let i = 0; i < lines.length; i++) {
+        const lineDiv = document.createElement('div');
+        lineDiv.className = 'line-number';
+        lineDiv.textContent = i + 1;
+        
+        if (state.breakpoints.has(i + 1)) {
+            lineDiv.classList.add('breakpoint');
+        }
+        
+        lineDiv.addEventListener('click', () => toggleBreakpoint(i + 1));
+        lineNumbers.appendChild(lineDiv);
+    }
+}
+
+// Handle tab key in the code editor
+function handleTabKey(e) {
+    if (e.key === 'Tab') {
+        e.preventDefault();
+        
+        const codeEditor = document.getElementById('code-editor');
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        
+        // Insert tab at cursor position
+        codeEditor.value = codeEditor.value.substring(0, start) + '    ' + codeEditor.value.substring(end);
+        
+        // Put cursor after the tab
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
+    }
+}
+
+// Update cursor position display
+function updateCursorPosition() {
+    const codeEditor = document.getElementById('code-editor');
+    const cursorPosition = document.getElementById('cursor-position');
+    
+    const text = codeEditor.value.substring(0, codeEditor.selectionStart);
+    const lines = text.split('\n');
+    const lineNumber = lines.length;
+    const columnNumber = lines[lines.length - 1].length + 1;
+    
+    cursorPosition.textContent = `Line: ${lineNumber}, Col: ${columnNumber}`;
+}
+
+// Compile the current program
+function compileProgram() {
+    // Reset simulator state
+    resetSimulator();
+    
+    // Get code from editor
+    const code = document.getElementById('code-editor').value;
+    
+    try {
+        // Parse the code
+        const result = parseProgram(code);
+        state.parsedProgram = result.parsedProgram;
+        state.labels = result.labels;
+        
+        // Set program counter to the start of the program
+        if (state.labels._main !== undefined) {
+            state.registers.PC = state.labels._main;
+        } else {
+            state.registers.PC = state.program.address;
+        }
+        
+        // Update UI
+        updateRegisters();
+        updateMemory();
+        updateInstructions();
+        highlightCurrentLine();
+        
+        logMessage("Program compiled successfully");
+        updateStatus("Ready");
+        
+        return true;
+    } catch (error) {
+        logError(`Compilation error: ${error.message}`);
+        updateStatus("Error");
+        return false;
+    }
+}
+
+// Setup autocomplete for TI C55x instructions
+function setupAutocomplete() {
+    const codeEditor = document.getElementById('code-editor');
+    const autocompleteContainer = document.getElementById('autocomplete-container');
+    
+    // List of instruction keywords for autocomplete
+    const keywords = Object.keys(instructions).concat([
+        '.data', '.text', '.global', '.word', 'EQ', 'NEQ', 'GT', 'LT', 'GEQ', 'LEQ',
+        'A', 'B', 'T0', 'T1', 'T2', 'T3', 'AR0', 'AR1', 'AR2', 'AR3', 'AR4', 'AR5', 'AR6', 'AR7'
+    ]);
+    
+    codeEditor.addEventListener('input', () => {
+        // Get current cursor position
+        const cursor = codeEditor.selectionStart;
+        const text = codeEditor.value.substring(0, cursor);
+        
+        // Find the current word being typed
+        const wordMatch = text.match(/[A-Za-z0-9_.]*$/);
+        if (!wordMatch || wordMatch[0].length < 2) {
+            autocompleteContainer.style.display = 'none';
+            return;
+        }
+        
+        const currentWord = wordMatch[0];
+        
+        // Filter keywords based on current word
+        const matches = keywords.filter(keyword => 
+            keyword.toLowerCase().startsWith(currentWord.toLowerCase()) && 
+            keyword.toLowerCase() !== currentWord.toLowerCase()
+        );
+        
+        if (matches.length > 0) {
+            // Show autocomplete suggestions
+            autocompleteContainer.innerHTML = '';
+            autocompleteContainer.style.display = 'block';
+            
+            // Calculate position for autocomplete dropdown
+            const textBeforeCursor = codeEditor.value.substring(0, cursor);
+            const lines = textBeforeCursor.split('\n');
+            const lineNumber = lines.length - 1;
+            const columnNumber = lines[lines.length - 1].length;
+            
+            // Get editor position and dimensions
+            const editorRect = codeEditor.getBoundingClientRect();
+            const lineHeight = codeEditor.scrollHeight / codeEditor.value.split('\n').length;
+            
+            // Position autocomplete dropdown
+            autocompleteContainer.style.left = (editorRect.left + columnNumber * 8) + 'px';
+            autocompleteContainer.style.top = (editorRect.top + lineNumber * lineHeight + lineHeight) + 'px';
+            
+            // Add suggestions
+            matches.forEach(match => {
+                const suggestion = document.createElement('div');
+                suggestion.className = 'autocomplete-suggestion';
+                suggestion.textContent = match;
+                suggestion.addEventListener('click', () => {
+                    // Replace current word with suggestion
+                    const beforeWord = codeEditor.value.substring(0, cursor - currentWord.length);
+                    const afterWord = codeEditor.value.substring(cursor);
+                    codeEditor.value = beforeWord + match + afterWord;
+                    
+                    // Set cursor position after inserted word
+                    codeEditor.selectionStart = codeEditor.selectionEnd = beforeWord.length + match.length;
+                    
+                    // Hide autocomplete
+                    autocompleteContainer.style.display = 'none';
+                    
+                    // Focus back on editor
+                    codeEditor.focus();
+                });
+                autocompleteContainer.appendChild(suggestion);
+            });
+        } else {
+            autocompleteContainer.style.display = 'none';
+        }
+    });
+    
+    // Hide autocomplete when clicking outside
+    document.addEventListener('click', (e) => {
+        if (e.target !== autocompleteContainer && !autocompleteContainer.contains(e.target)) {
+            autocompleteContainer.style.display = 'none';
+        }
+    });
+}
+
+// Load example program
+function loadExample() {
+    const exampleCode = `
+        .data
+x_vec    .word   1, 2, 3, 4, 5     ; First vector
+y_vec    .word   6, 7, 8, 9, 10    ; Second vector
+result   .word   0, 0, 0, 0, 0     ; Result vector
+length   .word   5                 ; Vector length
+
+        .text
+        .global _main
+_main:
+        MOV  #x_vec, AR0           ; AR0 points to x_vec
+        MOV  #y_vec, AR1           ; AR1 points to y_vec
+        MOV  #result, AR2          ; AR2 points to result
+        MOV  #length, AR3          ; Load length address
+        MOV  *AR3, T0              ; T0 = length
+        
+loop:
+        MOV  *AR0+, T1             ; T1 = x_vec[i], AR0++
+        MOV  *AR1+, T2             ; T2 = y_vec[i], AR1++
+        ADD  T1, T2                ; T2 = x_vec[i] + y_vec[i]
+        MOV  T2, *AR2+             ; result[i] = T2, AR2++
+        SUB  #1, T0                ; T0--
+        BCC  GT, loop              ; Branch if T0 > 0
+        
+        RET
+    `;
+    
+    const codeEditor = document.getElementById('code-editor');
+    codeEditor.value = exampleCode.trim();
+    
+    // Update line numbers and compile
+    updateLineNumbers();
+    compileProgram();
+}
+
+// Update line numbers in the editor
+function updateLineNumbers() {
+    const codeEditor = document.getElementById('code-editor');
+    const lineNumbers = document.getElementById('line-numbers');
+    const lines = codeEditor.value.split('\n');
+    
+    lineNumbers.innerHTML = '';
+    
+    for (let i = 0; i < lines.length; i++) {
+        const lineDiv = document.createElement('div');
+        lineDiv.className = 'line-number';
+        lineDiv.textContent = i + 1;
+        
+        if (state.breakpoints.has(i + 1)) {
+            lineDiv.classList.add('breakpoint');
+        }
+        
+        lineDiv.addEventListener('click', () => toggleBreakpoint(i + 1));
+        lineNumbers.appendChild(lineDiv);
+    }
+}
+
+// Show/hide help panel
+function toggleHelpPanel() {
+    const helpPanel = document.getElementById('help-panel');
+    helpPanel.style.display = helpPanel.style.display === 'none' ? 'block' : 'none';
+}
+
+// Switch tabs in the right panel
+function switchTab(tabName) {
+    // Hide all tab contents
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabContents.forEach(tab => tab.classList.remove('active'));
+    
+    // Show selected tab content
+    document.getElementById(`${tabName}-tab`).classList.add('active');
+    
+    // Update tab buttons
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach(tab => tab.classList.remove('active'));
+    document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+}
+
+// Initialize the simulator
+function initSimulator() {
+    // Setup UI elements
+    const codeEditor = document.getElementById('code-editor');
+    const toggleExampleBtn = document.getElementById('toggle-example');
+    const viewMemoryBtn = document.getElementById('view-memory');
+    const helpBtn = document.querySelector('.help-btn');
+    const closeHelpBtn = document.getElementById('close-help');
+    const tabs = document.querySelectorAll('.tab');
+    
+    // Setup editor events
+    codeEditor.addEventListener('keydown', handleTabKey);
+    codeEditor.addEventListener('input', updateLineNumbers);
+    codeEditor.addEventListener('click', updateCursorPosition);
+    codeEditor.addEventListener('keyup', updateCursorPosition);
+    
+    // Setup button events
+    toggleExampleBtn.addEventListener('click', loadExample);
+    viewMemoryBtn.addEventListener('click', updateMemory);
+    
+    // Tab switching
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            switchTab(tab.getAttribute('data-tab'));
+        });
+    });
+    
+    // Help panel
+    if (helpBtn) {
+        helpBtn.addEventListener('click', toggleHelpPanel);
+    }
+    closeHelpBtn.addEventListener('click', toggleHelpPanel);
+    
+    // Setup keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        // Ctrl+Enter to compile and run
+        if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            if (compileProgram()) {
+                runProgram();
+            }
+        }
+        
+        // F5 to run
+        if (e.key === 'F5') {
+            e.preventDefault();
+            runProgram();
+        }
+        
+        // F10 to step
+        if (e.key === 'F10') {
+            e.preventDefault();
+            stepInstruction();
+        }
+        
+        // F4 to reset
+        if (e.key === 'F4') {
+            e.preventDefault();
+            resetSimulator();
+        }
+    });
+    
+    // Setup autocomplete
+    setupAutocomplete();
+    
+    // Initialize UI
+    updateLineNumbers();
+    updateRegisters();
+    updateMemory();
+    updateStatus("Ready");
+}
+
+// Call initialize when the page loads
+window.addEventListener('DOMContentLoaded', initSimulator);
+
+    </script>
+    </body>
+</html>
